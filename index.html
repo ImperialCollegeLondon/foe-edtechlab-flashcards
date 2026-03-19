@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Flash Card Activity</title>
+<style>
+:root{
+  --bg:#f5f7fb;
+  --panel:#ffffff;
+  --text:#1f2937;
+  --muted:#6b7280;
+  --border:#dbe3ee;
+  --accent:#2563eb;
+  --accent-hover:#1d4ed8;
+  --danger:#dc2626;
+  --shadow:0 10px 25px rgba(0,0,0,.08);
+  --radius:18px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text)}
+.app{max-width:1200px;margin:auto;padding:24px}
+.topbar p{color:var(--muted);max-width:760px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+.mode-screen{max-width:820px;margin:0 auto}
+.mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:20px}
+.mode-card{border:1px solid var(--border);border-radius:18px;padding:22px;background:#fff;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+.mode-card h2{margin:0;font-size:22px}
+.mode-card p{margin:0;color:var(--muted);line-height:1.5}
+.mode-card button{margin-top:auto}
+button{border:0;border-radius:12px;padding:11px 14px;cursor:pointer;background:var(--accent);color:#fff;font:inherit}
+button.secondary{background:#e5e7eb;color:#111}
+button.danger{background:var(--danger)}
+button:hover{background:var(--accent-hover)}
+button.secondary:hover{background:#d1d5db}
+.hidden{display:none !important}
+.builder-layout{display:grid;grid-template-columns:340px 1fr;gap:20px}
+label{font-weight:bold;font-size:14px;display:block;margin-bottom:6px}
+textarea,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);margin-bottom:14px;font:inherit;background:#fff}
+textarea{min-height:100px;resize:vertical}
+.inline-control{display:flex;align-items:center;gap:8px;background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:8px 10px}
+.inline-control label{margin:0;font-weight:normal;color:var(--muted)}
+.inline-control select{margin:0;width:auto;min-width:130px;padding:8px 10px}
+.card-list{display:grid;gap:12px;margin-bottom:16px}
+.card-list-item{border:1px solid var(--border);border-radius:14px;padding:14px;background:#fff}
+.card-list-item strong{display:block;margin-bottom:8px}
+.card-list-item p{margin:0 0 8px 0;color:var(--muted);white-space:pre-wrap}
+.card-list-actions{display:flex;gap:8px;justify-content:flex-end}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px}
+.flashcard{height:260px;cursor:pointer;perspective:1600px}
+.flashcard.is-flipping{pointer-events:none}
+.flashcard-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform-origin:center center;will-change:transform}
+.card-face{background:#fff;border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);height:100%;display:flex;flex-direction:column;padding:18px;position:relative}
+.card-face.status-got-it{border-color:#22c55e;background:#f0fdf4}
+.card-face.status-review{border-color:#f59e0b;background:#fffbeb}
+.status-badge{position:absolute;top:12px;right:12px;font-size:12px;font-weight:bold;padding:6px 8px;border-radius:999px}
+.status-badge.got-it{background:#dcfce7;color:#166534}
+.status-badge.review{background:#fef3c7;color:#92400e}
+.study-controls{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.study-controls button{flex:1}
+.study-summary{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.summary-pill{padding:8px 12px;border-radius:999px;border:1px solid var(--border);background:#f8fafc;font-size:14px;color:var(--muted)}
+.summary-pill.got-it{background:#f0fdf4;border-color:#22c55e;color:#166534}
+.summary-pill.review{background:#fffbeb;border-color:#f59e0b;color:#92400e}
+.summary-pill.unmarked{background:#f8fafc;border-color:var(--border);color:var(--muted)}
+.card-label{font-size:13px;font-weight:bold;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.card-text{flex:1;white-space:pre-wrap;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:700;line-height:1.25;overflow:hidden}
+.card-text.back{align-items:flex-start;justify-content:flex-start;font-weight:normal;text-align:left;padding-top:4px}
+.empty-state{text-align:center;padding:40px 20px;border:2px dashed var(--border);border-radius:18px;color:var(--muted)}
+.quiz-panel{max-width:760px;margin:0 auto}
+.quiz-meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:14px;margin-bottom:14px}
+.quiz-card{background:#fff;border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:20px;margin-bottom:14px}
+.quiz-question{font-size:24px;line-height:1.25;font-weight:700;margin-bottom:18px}
+.quiz-options{display:grid;gap:12px}
+.quiz-option{width:100%;text-align:left;background:#fff;color:var(--text);border:1px solid var(--border);padding:14px 16px;border-radius:14px}
+.quiz-option:hover{background:#f8fafc}
+.top-actions{display:flex;gap:10px;flex-wrap:wrap}
+.notice{background:#f8fafc;border:1px solid var(--border);border-radius:12px;padding:12px;font-size:14px;color:#374151;margin-bottom:14px}
+.bulk-import{margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+.bulk-import textarea{min-height:140px}
+.bulk-guidance{font-size:13px;color:var(--muted);line-height:1.5;margin:-6px 0 12px 0}
+.bulk-guidance code{background:#eef2f7;padding:2px 6px;border-radius:6px}
+.file-input{margin-bottom:12px;font:inherit;width:100%}
+@media(max-width:900px){
+  .builder-layout{grid-template-columns:1fr}
+  .mode-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <h1>Flash Card Activity</h1>
+    <p>Choose a mode first, then add your own cards or load a sample set. You can use up to 12 cards.</p>
+  </div>
+  <div id="appRoot"></div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const MAX_CARDS = 12;
+  const sampleCards = [
+    { front: 'What does HTML stand for?', back: 'HyperText Markup Language' },
+    { front: 'Red planet?', back: 'Mars' },
+    { front: 'What does CSS control?', back: 'Styling and layout' },
+    { front: 'Which language runs in the browser?', back: 'JavaScript' },
+    { front: 'What does CPU stand for?', back: 'Central Processing Unit' },
+    { front: 'What does URL stand for?', back: 'Uniform Resource Locator' },
+    { front: 'Largest ocean on Earth?', back: 'Pacific Ocean' },
+    { front: 'Chemical symbol for gold?', back: 'Au' },
+    { front: 'How many continents are there?', back: '7' },
+    { front: 'Primary gas in Earth\'s atmosphere?', back: 'Nitrogen' },
+    { front: 'Who wrote Hamlet?', back: 'William Shakespeare' },
+    { front: 'What does HTTP stand for?', back: 'HyperText Transfer Protocol' }
+  ];
+
+  let cards = [];
+  let currentMode = null;
+  let studyStartSide = 'front';
+  let quizState = null;
+  let activityStarted = false;
+  let quizComplete = false;
+
+  const appRoot = document.getElementById('appRoot');
+
+  function normalizeCard(card) {
+    return { ...card, status: card.status || 'unmarked' };
+  }
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function shuffle(array) {
+    const copy = [...array];
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function fitTextToCard(textEl) {
+    if (!textEl) return;
+    const isBack = textEl.classList.contains('back');
+    let fontSize = isBack ? 22 : 30;
+    const minSize = isBack ? 13 : 15;
+    textEl.style.fontSize = fontSize + 'px';
+    while (fontSize > minSize && (textEl.scrollHeight > textEl.clientHeight || textEl.scrollWidth > textEl.clientWidth)) {
+      fontSize -= 1;
+      textEl.style.fontSize = fontSize + 'px';
+    }
+  }
+
+  function parseBulkText(text) {
+    return String(text)
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(Boolean)
+      .map(line => {
+        let separator = null;
+        if (line.includes('\t')) separator = '\t';
+        else if (line.includes('|')) separator = '|';
+        if (!separator) return null;
+        const parts = line.split(separator);
+        if (parts.length < 2) return null;
+        const front = parts[0].trim();
+        const back = parts.slice(1).join(separator).trim();
+        if (!front || !back) return null;
+        return normalizeCard({ front, back });
+      })
+      .filter(Boolean);
+  }
+
+  function addCardsWithLimit(newCards) {
+    const availableSlots = Math.max(0, MAX_CARDS - cards.length);
+    const cardsToAdd = newCards.slice(0, availableSlots);
+    cards = [...cards, ...cardsToAdd];
+    activityStarted = false;
+    quizComplete = false;
+    quizState = null;
+    return cardsToAdd.length;
+  }
+
+  function buildQuizQuestion(card, allCards) {
+    const pool = allCards.filter(c => c !== card).map(c => c.back);
+    const distractors = shuffle(pool).slice(0, 3);
+    return { prompt: card.front, answer: card.back, options: shuffle([card.back, ...distractors]) };
+  }
+
+  function buildQuizState() {
+    return {
+      questions: shuffle(cards).map(card => buildQuizQuestion(card, cards)),
+      index: 0,
+      correct: 0
+    };
+  }
+
+  function renderModeChooser() {
+    appRoot.innerHTML = `
+      <div class="panel mode-screen">
+        <div class="notice">Choose a learning mode to begin.</div>
+        <div class="mode-grid">
+          <div class="mode-card">
+            <h2>Study mode</h2>
+            <p>Flip through cards to review content and mark whether you feel confident or need another look.</p>
+            <button id="chooseStudyBtn">Choose study mode</button>
+          </div>
+          <div class="mode-card">
+            <h2>Quiz mode</h2>
+            <p>Answer multiple-choice questions generated from your cards.</p>
+            <button id="chooseQuizBtn">Choose quiz mode</button>
+          </div>
+        </div>
+      </div>`;
+
+    document.getElementById('chooseStudyBtn').addEventListener('click', () => {
+      currentMode = 'study';
+      activityStarted = false;
+      quizComplete = false;
+      quizState = null;
+      renderBuilderScreen();
+    });
+
+    document.getElementById('chooseQuizBtn').addEventListener('click', () => {
+      currentMode = 'quiz';
+      activityStarted = false;
+      quizComplete = false;
+      quizState = null;
+      renderBuilderScreen();
+    });
+  }
+
+  function renderStudyActivity() {
+    if (!cards.length) return '<div class="empty-state">Add cards first</div>';
+
+    const startFront = studyStartSide === 'front';
+    const gotItCount = cards.filter(card => card.status === 'got-it').length;
+    const reviewCount = cards.filter(card => card.status === 'review').length;
+    const unmarkedCount = cards.filter(card => card.status === 'unmarked').length;
+
+    const summaryHtml = `
+      <div class="study-summary">
+        <div class="summary-pill got-it">Got it: ${gotItCount}</div>
+        <div class="summary-pill review">Review again: ${reviewCount}</div>
+        <div class="summary-pill unmarked">Unmarked: ${unmarkedCount}</div>
+      </div>`;
+
+    const html = cards.map((card, index) => {
+      const statusClass = card.status === 'got-it' ? 'status-got-it' : card.status === 'review' ? 'status-review' : '';
+      const badgeHtml = card.status === 'got-it'
+        ? '<div class="status-badge got-it">Got it</div>'
+        : card.status === 'review'
+          ? '<div class="status-badge review">Review again</div>'
+          : '';
+
+      return `
+        <div class="flashcard" data-index="${index}" data-front="${escapeHtml(card.front)}" data-back="${escapeHtml(card.back)}" data-side="${startFront ? 'front' : 'back'}">
+          <div class="flashcard-inner" style="transform:scaleX(1)">
+            <div class="card-face ${statusClass}">
+              ${badgeHtml}
+              <div class="card-label">${startFront ? 'Front' : 'Back'}</div>
+              <div class="card-text ${startFront ? '' : 'back'}">${escapeHtml(startFront ? card.front : card.back)}</div>
+              <div class="study-controls">
+                <button type="button" class="secondary" data-status="got-it" data-index="${index}">Got it</button>
+                <button type="button" class="secondary" data-status="review" data-index="${index}">Review again</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+
+    return `${summaryHtml}<div class="cards-grid">${html}</div>`;
+  }
+
+  function renderQuizActivity() {
+    if (cards.length < 2) return '<div class="empty-state">Add at least 2 cards</div>';
+
+    if (quizComplete && quizState) {
+      return `
+        <div class="empty-state">
+          <h3>Quiz complete</h3>
+          <p>Your final score is ${quizState.correct} out of ${quizState.questions.length}.</p>
+          <div class="top-actions" style="justify-content:center; margin-top:16px;">
+            <button id="retryQuizBtn">Retry quiz</button>
+            <button id="returnMainBtn" class="secondary">Main activity screen</button>
+          </div>
+        </div>`;
+    }
+
+    if (!quizState) quizState = buildQuizState();
+
+    const q = quizState.questions[quizState.index];
+    const options = q.options.map(o => `<button class="quiz-option" data-option="${escapeHtml(o)}">${escapeHtml(o)}</button>`).join('');
+
+    return `
+      <div class="quiz-panel">
+        <div class="quiz-meta">
+          <div>Question ${quizState.index + 1} / ${quizState.questions.length}</div>
+          <div>Score ${quizState.correct} / ${quizState.index}</div>
+        </div>
+        <div class="quiz-card">
+          <div class="quiz-question">${escapeHtml(q.prompt)}</div>
+          <div class="quiz-options">${options}</div>
+        </div>
+      </div>`;
+  }
+
+  function renderBuilderScreen() {
+    const isStudy = currentMode === 'study';
+    const canAddMore = cards.length < MAX_CARDS;
+
+    let activityArea = '';
+    if (!activityStarted) {
+      activityArea = `
+        <div class="empty-state">
+          <h3>Ready to start?</h3>
+          <p>Add cards or load sample cards, then press Start Activity.</p>
+          <button id="startActivityBtn">Start activity</button>
+        </div>`;
+    } else {
+      activityArea = isStudy ? renderStudyActivity() : renderQuizActivity();
+    }
+
+    appRoot.innerHTML = `
+      <div class="builder-layout">
+        <aside class="panel">
+          <h2>${isStudy ? 'Study mode' : 'Quiz mode'}</h2>
+          <div class="notice">${cards.length} / ${MAX_CARDS} cards</div>
+
+          <div class="top-actions">
+            <button class="secondary" id="sampleBtn">Add sample cards</button>
+            <button class="secondary" id="clearCardsBtn">Clear cards</button>
+          </div>
+
+          <form id="cardForm" class="${canAddMore ? '' : 'hidden'}" style="margin-top:16px;">
+            <label for="frontText">Front text</label>
+            <textarea id="frontText" required></textarea>
+            <label for="backText">Back text</label>
+            <textarea id="backText" required></textarea>
+            <button type="submit">Add card</button>
+          </form>
+
+          <div class="bulk-import ${canAddMore ? '' : 'hidden'}">
+            <label for="bulkImportText">Bulk import</label>
+            <p class="bulk-guidance">
+              Paste cards below, or upload a <code>.txt</code> or <code>.csv</code> file. Use one card per line in either of these formats:<br>
+              <code>Question | Answer</code><br>
+              <code>Question[TAB]Answer</code><br>
+              You can add up to ${MAX_CARDS} cards in total.
+            </p>
+            <textarea id="bulkImportText" placeholder="What does HTML stand for? | HyperText Markup Language&#10;Red planet? | Mars"></textarea>
+            <input id="bulkImportFile" class="file-input" type="file" accept=".txt,.csv,text/plain,text/csv" />
+            <button type="button" class="secondary" id="bulkImportBtn">Import cards</button>
+          </div>
+
+          ${isStudy ? `
+            <div class="inline-control" style="margin-top:12px;">
+              <label for="studyStartSelect">Start side</label>
+              <select id="studyStartSelect">
+                <option value="front" ${studyStartSide === 'front' ? 'selected' : ''}>Front</option>
+                <option value="back" ${studyStartSide === 'back' ? 'selected' : ''}>Back</option>
+              </select>
+            </div>` : ''}
+
+          <button class="secondary" style="margin-top:16px" id="backModesBtn">Change mode</button>
+        </aside>
+
+        <main class="panel">
+          ${activityArea}
+        </main>
+      </div>`;
+
+    bindBuilderEvents();
+  }
+
+  function animateCardFlip(card) {
+    if (!card || card.classList.contains('is-flipping')) return;
+
+    const inner = card.querySelector('.flashcard-inner');
+    if (!inner) return;
+
+    card.classList.add('is-flipping');
+
+    const currentSide = card.dataset.side === 'front' ? 'front' : 'back';
+    const nextSide = currentSide === 'front' ? 'back' : 'front';
+    const front = card.dataset.front;
+    const back = card.dataset.back;
+
+    let scaleX = 1;
+    let direction = -1;
+    let swapped = false;
+    const delta = 0.12;
+
+    function step() {
+      scaleX += direction * delta;
+
+      if (!swapped && scaleX <= 0) {
+        card.dataset.side = nextSide;
+        const cardIndex = Number(card.dataset.index);
+        const currentCard = cards[cardIndex] || { status: 'unmarked' };
+        const statusClass = currentCard.status === 'got-it' ? 'status-got-it' : currentCard.status === 'review' ? 'status-review' : '';
+        const badgeHtml = currentCard.status === 'got-it'
+          ? '<div class="status-badge got-it">Got it</div>'
+          : currentCard.status === 'review'
+            ? '<div class="status-badge review">Review again</div>'
+            : '';
+
+        inner.innerHTML = `
+          <div class="card-face ${statusClass}">
+            ${badgeHtml}
+            <div class="card-label">${nextSide === 'front' ? 'Front' : 'Back'}</div>
+            <div class="card-text ${nextSide === 'back' ? 'back' : ''}">${escapeHtml(nextSide === 'front' ? front : back)}</div>
+            <div class="study-controls">
+              <button type="button" class="secondary" data-status="got-it" data-index="${cardIndex}">Got it</button>
+              <button type="button" class="secondary" data-status="review" data-index="${cardIndex}">Review again</button>
+            </div>
+          </div>`;
+        fitTextToCard(inner.querySelector('.card-text'));
+        swapped = true;
+        direction = 1;
+        scaleX = 0.02;
+      }
+
+      inner.style.transform = `scaleX(${scaleX})`;
+
+      if (swapped && scaleX >= 1) {
+        inner.style.transform = 'scaleX(1)';
+        card.classList.remove('is-flipping');
+        return;
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    requestAnimationFrame(step);
+  }
+
+  function bindBuilderEvents() {
+    const form = document.getElementById('cardForm');
+    const sampleBtn = document.getElementById('sampleBtn');
+    const clearBtn = document.getElementById('clearCardsBtn');
+    const backBtn = document.getElementById('backModesBtn');
+    const startBtn = document.getElementById('startActivityBtn');
+    const startSelect = document.getElementById('studyStartSelect');
+    const bulkImportBtn = document.getElementById('bulkImportBtn');
+    const bulkImportText = document.getElementById('bulkImportText');
+    const bulkImportFile = document.getElementById('bulkImportFile');
+
+    if (form) {
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const front = document.getElementById('frontText').value.trim();
+        const back = document.getElementById('backText').value.trim();
+        if (!front || !back) return;
+        addCardsWithLimit([normalizeCard({ front, back })]);
+        renderBuilderScreen();
+      });
+    }
+
+    if (sampleBtn) {
+      sampleBtn.addEventListener('click', () => {
+        cards = sampleCards.slice(0, MAX_CARDS).map(card => normalizeCard({ ...card }));
+        activityStarted = false;
+        quizState = null;
+        quizComplete = false;
+        renderBuilderScreen();
+      });
+    }
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        cards = [];
+        activityStarted = false;
+        quizState = null;
+        quizComplete = false;
+        renderBuilderScreen();
+      });
+    }
+
+    if (bulkImportBtn) {
+      bulkImportBtn.addEventListener('click', () => {
+        const imported = parseBulkText(bulkImportText ? bulkImportText.value : '');
+        if (!imported.length) {
+          alert('No valid cards found. Use one card per line with either Question | Answer or Question[TAB]Answer.');
+          return;
+        }
+        const addedCount = addCardsWithLimit(imported);
+        if (bulkImportText) bulkImportText.value = '';
+        if (bulkImportFile) bulkImportFile.value = '';
+        if (addedCount === 0) {
+          alert(`Card limit reached. You can only have ${MAX_CARDS} cards.`);
+          return;
+        }
+        if (addedCount < imported.length) {
+          alert(`Imported ${addedCount} cards. The rest were skipped because the ${MAX_CARDS}-card limit was reached.`);
+        }
+        renderBuilderScreen();
+      });
+    }
+
+    if (bulkImportFile) {
+      bulkImportFile.addEventListener('change', event => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (bulkImportText) bulkImportText.value = String(reader.result || '');
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    if (backBtn) {
+      backBtn.addEventListener('click', () => {
+        cards = [];
+        currentMode = null;
+        activityStarted = false;
+        quizState = null;
+        quizComplete = false;
+        renderModeChooser();
+      });
+    }
+
+    if (startBtn) {
+      startBtn.addEventListener('click', () => {
+        activityStarted = true;
+        quizComplete = false;
+        if (currentMode === 'quiz') quizState = buildQuizState();
+        renderBuilderScreen();
+      });
+    }
+
+    if (startSelect) {
+      startSelect.addEventListener('change', e => {
+        studyStartSide = e.target.value;
+        renderBuilderScreen();
+      });
+    }
+
+    document.querySelectorAll('.flashcard').forEach(card => {
+      card.addEventListener('click', event => {
+        const statusButton = event.target.closest('[data-status]');
+        if (statusButton) {
+          event.stopPropagation();
+          const index = Number(statusButton.dataset.index);
+          const status = statusButton.dataset.status;
+          if (!cards[index]) return;
+          cards[index].status = status;
+          renderBuilderScreen();
+          return;
+        }
+        animateCardFlip(card);
+      });
+    });
+
+    document.querySelectorAll('.quiz-option').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const q = quizState.questions[quizState.index];
+        if (btn.dataset.option === q.answer) quizState.correct += 1;
+        quizState.index += 1;
+        if (quizState.index >= quizState.questions.length) {
+          quizComplete = true;
+        }
+        renderBuilderScreen();
+      });
+    });
+
+    const retryQuizBtn = document.getElementById('retryQuizBtn');
+    if (retryQuizBtn) {
+      retryQuizBtn.addEventListener('click', () => {
+        quizState = buildQuizState();
+        quizComplete = false;
+        activityStarted = true;
+        renderBuilderScreen();
+      });
+    }
+
+    const returnMainBtn = document.getElementById('returnMainBtn');
+    if (returnMainBtn) {
+      returnMainBtn.addEventListener('click', () => {
+        cards = [];
+        currentMode = null;
+        activityStarted = false;
+        quizState = null;
+        quizComplete = false;
+        renderModeChooser();
+      });
+    }
+
+    document.querySelectorAll('.card-text').forEach(fitTextToCard);
+  }
+
+  function runSelfChecks() {
+    console.assert(escapeHtml('<b>x</b>') === '&lt;b&gt;x&lt;/b&gt;', 'escapeHtml should escape HTML');
+    const shuffled = shuffle([1, 2, 3, 4]);
+    console.assert(shuffled.length === 4, 'shuffle should preserve length');
+    const normalized = normalizeCard({ front: 'Test', back: 'Answer' });
+    console.assert(normalized.status === 'unmarked', 'new cards should default to unmarked');
+    const sampleNormalized = sampleCards.map(normalizeCard);
+    console.assert(sampleNormalized.length === MAX_CARDS, 'sample set should default to 12 cards');
+    const quizCheck = buildQuizQuestion(sampleNormalized[0], sampleNormalized.slice(0, 4));
+    console.assert(quizCheck.options.includes(sampleNormalized[0].back), 'quiz should include the correct answer');
+    console.assert(quizCheck.options.length >= 2, 'quiz should create at least two options when enough cards exist');
+    const bulkParsed = parseBulkText('Q1 | A1\nQ2\tA2');
+    console.assert(bulkParsed.length === 2, 'bulk import should parse pipe and tab separated lines');
+    const originalCards = cards;
+    cards = Array.from({ length: 11 }, (_, i) => normalizeCard({ front: `F${i}`, back: `B${i}` }));
+    const added = addCardsWithLimit([
+      normalizeCard({ front: 'extra1', back: 'extra1' }),
+      normalizeCard({ front: 'extra2', back: 'extra2' })
+    ]);
+    console.assert(added === 1, 'bulk add should respect max card limit');
+    cards = originalCards;
+  }
+
+  runSelfChecks();
+  renderModeChooser();
+});
+</script>
+</body>
+</html>
